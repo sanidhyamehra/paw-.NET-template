@@ -13,6 +13,7 @@
           }
         },
         "runtime": {
+
           "lib/net10.0/Microsoft.AspNetCore.OpenApi.dll": {
             "related": ".xml"
           }
@@ -167,6 +168,7 @@
           "Microsoft.AspNetCore.Authentication.Abstractions": "(,10.0.32767]",
           "Microsoft.AspNetCore.Authentication.BearerToken": "(,10.0.32767]",
           "Microsoft.AspNetCore.Authentication.Cookies": "(,10.0.32767]",
+          
           "Microsoft.AspNetCore.Authentication.Core": "(,10.0.32767]",
           "Microsoft.AspNetCore.Authentication.OAuth": "(,10.0.32767]",
           "Microsoft.AspNetCore.Authorization": "(,10.0.32767]",

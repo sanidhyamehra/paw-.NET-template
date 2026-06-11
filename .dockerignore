@@ -1,0 +1,16 @@
+**/.git
+**/.gitignore
+**/obj
+**/bin
+**/.vs
+**/.idea
+**/*.user
+**/logs
+**/Logs
+infra/
+nginx/
+deploy.sh
+setup-ssl.sh
+docker-compose.prod.yml
+.env*
+*.md

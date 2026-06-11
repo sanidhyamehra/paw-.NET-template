@@ -1,0 +1,36 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Copy this file to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars — it contains secrets.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Vultr API key — https://my.vultr.com/settings/#settingsapi
+vultr_api_key = "YOUR_VULTR_API_KEY_HERE"
+
+# Name shown on Vultr resources (alphanumeric + hyphens)
+project_name = "my-api"
+
+# Region — ewr (NJ), lax (LA), fra (Frankfurt), sgp (Singapore), nrt (Tokyo)
+region = "ewr"
+
+# Plan — vc2-2c-4gb = 2 vCPU / 4 GB RAM / 80 GB SSD / ~$24/mo
+#         vc2-4c-8gb = 4 vCPU / 8 GB RAM / 160 GB SSD / ~$48/mo
+plan = "vc2-2c-4gb"
+
+# Optional: set to your domain to enable DNS + Nginx vhost.
+# Leave empty ("") to expose the API directly via IP on port 80.
+domain_name = ""   # e.g. "api.example.com"
+
+# Paste the output of:  cat ~/.ssh/id_rsa.pub   (or your preferred key)
+ssh_public_key = "ssh-rsa AAAA..."
+
+# SQL Server SA password — must satisfy SQL Server complexity:
+#   uppercase + lowercase + digit + symbol, min 8 chars.
+db_password = "CHANGE_ME_Strong@Pass123!"
+
+# JWT signing key — min 32 chars.
+# Generate with:  openssl rand -base64 48
+jwt_key = "CHANGE_ME_TO_A_LONG_RANDOM_STRING_32_CHARS_MIN"
+
+# Comma-separated allowed CORS origins for production.
+# Leave empty to allow all origins (not recommended).
+cors_origins = ""   # e.g. "https://app.example.com,https://admin.example.com"

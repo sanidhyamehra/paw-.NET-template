@@ -1,0 +1,102 @@
+#cloud-config
+# Bootstraps a Vultr Ubuntu 22.04 instance for the paw-.NET-template stack.
+# Docker + Nginx are installed; the actual app is deployed via deploy.sh.
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - git
+  - nginx
+  - certbot
+  - python3-certbot-nginx
+  - ufw
+  - rsync
+  - jq
+
+write_files:
+  # Nginx site config (HTTP; SSL added by setup-ssl.sh)
+  - path: /etc/nginx/sites-available/api
+    content: |
+      server {
+          listen 80;
+          server_name ${nginx_host};
+
+          add_header X-Frame-Options         "SAMEORIGIN"                      always;
+          add_header X-Content-Type-Options  "nosniff"                         always;
+          add_header X-XSS-Protection        "1; mode=block"                   always;
+          add_header Referrer-Policy         "strict-origin-when-cross-origin" always;
+
+          gzip on;
+          gzip_vary on;
+          gzip_types application/json application/javascript text/css text/plain;
+
+          location = /health {
+              proxy_pass http://127.0.0.1:8080/health;
+              access_log off;
+          }
+
+          location / {
+              proxy_pass         http://127.0.0.1:8080;
+              proxy_http_version 1.1;
+              proxy_set_header   Host              $$host;
+              proxy_set_header   X-Real-IP         $$remote_addr;
+              proxy_set_header   X-Forwarded-For   $$proxy_add_x_forwarded_for;
+              proxy_set_header   X-Forwarded-Proto $$scheme;
+              proxy_set_header   Connection        "";
+              proxy_read_timeout 90s;
+              client_max_body_size 16m;
+          }
+      }
+
+  # Production environment file — written once; sensitive values come from OpenTofu vars
+  - path: /app/.env.prod
+    permissions: "0600"
+    content: |
+      DB_PASSWORD=${db_password}
+      JWT_KEY=${jwt_key}
+      JWT_ISSUER=TemplateApi
+      JWT_AUDIENCE=TemplateClient
+      JWT_EXPIRATION_HOURS=24
+      DOMAIN_NAME=${domain_name}
+      CORS_ORIGINS=${cors_origins}
+      ASPNETCORE_ENVIRONMENT=Production
+
+runcmd:
+  # ── Docker ──────────────────────────────────────────────────────────────────
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - |
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] \
+    https://download.docker.com/linux/ubuntu \
+    $(. /etc/os-release && echo "$$VERSION_CODENAME") stable" \
+    | tee /etc/apt/sources.list.d/docker.list > /dev/null
+  - apt-get update -qq
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - systemctl enable --now docker
+
+  # ── Nginx ────────────────────────────────────────────────────────────────────
+  - ln -sf /etc/nginx/sites-available/api /etc/nginx/sites-enabled/api
+  - rm -f /etc/nginx/sites-enabled/default
+  - nginx -t && systemctl enable --now nginx
+
+  # ── Firewall (UFW) ────────────────────────────────────────────────────────────
+  - ufw allow OpenSSH
+  - ufw allow 'Nginx Full'
+  - ufw --force enable
+
+  # ── App directory ─────────────────────────────────────────────────────────────
+  - mkdir -p /app
+  - chmod 0750 /app
+
+  # ── Marker ───────────────────────────────────────────────────────────────────
+  - touch /var/lib/cloud/instance/deployment-ready
+
+final_message: |
+  ✓ Server ready. Run deploy.sh from your workstation to deploy the application.
+  Project: ${project_name}
+  Domain:  ${domain_name != "" ? domain_name : "(none — IP only)"}

@@ -1,0 +1,24 @@
+{
+  "Serilog": {
+    "MinimumLevel": {
+      "Default": "Warning",
+      "Override": {
+        "Microsoft": "Error",
+        "Microsoft.EntityFrameworkCore": "Warning",
+        "System": "Error"
+      }
+    }
+  },
+  "Cors": {
+    "AllowedOrigins": "https://yourdomain.com"
+  },
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=db;Database=TemplateDb;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;"
+  },
+  "Jwt": {
+    "Key": "CHANGE_ME_TO_A_STRONG_KEY_MINIMUM_32_CHARACTERS_LONG",
+    "Issuer": "TemplateApi",
+    "Audience": "TemplateClient",
+    "ExpirationHours": "24"
+  }
+}

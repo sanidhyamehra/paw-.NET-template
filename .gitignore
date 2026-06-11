@@ -51,10 +51,22 @@ appsettings.Production.json
 *.pfx
 *.p12
 
-## Docker
-.dockerignore
+## Environment / deployment secrets
+.env
+.env.*
+!.env.*.example
 
 ## Logs
 *.log
 *.tmp
 *.bak
+
+## OpenTofu / Terraform
+infra/.terraform/
+infra/.terraform.lock.hcl
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfvars
+!infra/*.tfvars.example
+infra/.terraform.tfstate.lock.info
+infra/crash.log

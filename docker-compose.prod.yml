@@ -1,0 +1,67 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # IMAGE_NAME can be overridden to pull a pre-built image from a registry.
+    # e.g.  IMAGE_NAME=ghcr.io/org/repo:latest  docker compose up -d
+    image: ${IMAGE_NAME:-paw-template-api:latest}
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    ports:
+      # Bind to localhost only — Nginx on the host proxies external traffic.
+      - "127.0.0.1:8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=db;Database=TemplateDb;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;Encrypt=True;
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER:-TemplateApi}
+      - Jwt__Audience=${JWT_AUDIENCE:-TemplateClient}
+      - Jwt__ExpirationHours=${JWT_EXPIRATION_HOURS:-24}
+      - Cors__AllowedOrigins=${CORS_ORIGINS:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    environment:
+      SA_PASSWORD: ${DB_PASSWORD}
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+    # SQL Server must NOT be exposed externally.
+    expose:
+      - "1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/localhost/1433' && echo healthy || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+volumes:
+  sqldata:
+    driver: local

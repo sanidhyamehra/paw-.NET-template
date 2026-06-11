@@ -1,0 +1,55 @@
+name: Deploy to Vultr
+
+on:
+  workflow_run:
+    workflows: ["CI — Build & Push"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VULTR_SERVER_IP }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          timeout: 300s
+          script: |
+            set -e
+            cd /app
+
+            # Pull latest image from GitHub Container Registry
+            echo "${{ secrets.GITHUB_TOKEN }}" | \
+              docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            IMAGE="ghcr.io/${{ github.repository }}:latest"
+            docker pull "$IMAGE"
+
+            # Update compose to use pre-built image instead of building locally
+            export IMAGE_NAME="$IMAGE"
+            set -a; source /app/.env.prod; set +a
+
+            docker compose -f docker-compose.prod.yml up -d --no-build \
+              --remove-orphans
+
+            echo "Waiting for health check..."
+            for i in $(seq 1 18); do
+              STATUS=$(curl -sf http://localhost:8080/health 2>/dev/null || echo "")
+              if [[ -n "$STATUS" ]]; then
+                echo "Healthy: $STATUS"; break
+              fi
+              [[ $i -eq 18 ]] && { echo "ERROR: health check timeout"; exit 1; }
+              sleep 10
+            done
+
+            echo "Deployment successful."
